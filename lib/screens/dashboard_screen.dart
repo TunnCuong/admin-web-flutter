@@ -167,8 +167,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       getTitlesWidget: (val, meta) {
                                         final idx = val.toInt();
                                         if (idx < 0 ||
-                                            idx >= _careerTrends.length)
+                                            idx >= _careerTrends.length) {
                                           return const SizedBox();
+                                        }
                                         return Padding(
                                           padding: const EdgeInsets.only(
                                             top: 8,
@@ -237,7 +238,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Expanded(
                       child: ListView.separated(
                         itemCount: _activities.length,
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (_, _) =>
                             const Divider(color: AppTheme.borderColor),
                         itemBuilder: (_, idx) {
                           final act = _activities[idx];

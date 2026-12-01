@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
               border: Border.all(color: AppTheme.borderColor),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withOpacity(0.10),
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.10),
                   blurRadius: 45,
                   offset: const Offset(0, 20),
                 ),

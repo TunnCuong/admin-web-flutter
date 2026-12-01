@@ -128,7 +128,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               Expanded(
                 flex: 1,
                 child: DropdownButtonFormField<String>(
-                  value: _roleFilter,
+                  initialValue: _roleFilter,
                   decoration: AppTheme.inputDecoration(),
                   items: const [
                     DropdownMenuItem(value: '', child: Text('Tất cả vai trò')),
@@ -244,8 +244,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                               ),
                             ],
                             onChanged: (val) {
-                              if (val != null && val != currentRole)
+                              if (val != null && val != currentRole) {
                                 _changeRole(acc, val);
+                              }
                             },
                           ),
                         ),
