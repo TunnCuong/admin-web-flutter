@@ -152,7 +152,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 } else {
                   await ApiService.post('/accounts', body);
                 }
-                if (mounted) Navigator.pop(ctx);
+                if (ctx.mounted) Navigator.pop(ctx);
                 _fetchAccounts();
               },
               child: Text(isEdit ? 'Lưu thay đổi' : 'Tạo tài khoản'),

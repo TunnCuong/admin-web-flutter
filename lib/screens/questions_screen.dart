@@ -128,7 +128,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
               } else {
                 await ApiService.post('/questions', body);
               }
-              if (mounted) Navigator.pop(ctx);
+              if (ctx.mounted) Navigator.pop(ctx);
               _fetchQuestions();
             },
             child: Text(isEdit ? 'Lưu thay đổi' : 'Thêm câu hỏi'),

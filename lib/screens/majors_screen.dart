@@ -113,7 +113,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
               } else {
                 await ApiService.post('/majors', body);
               }
-              if (mounted) Navigator.pop(ctx);
+              if (ctx.mounted) Navigator.pop(ctx);
               _fetchMajors();
             },
             child: Text(isEdit ? 'Cập nhật' : 'Thêm mới'),
@@ -193,8 +193,8 @@ class _MajorsScreenState extends State<MajorsScreen> {
                 'skillsRequired': splitList(skillsCtrl.text),
                 'subjectRequirements': splitList(subjectsCtrl.text),
               });
+              if (ctx.mounted) Navigator.pop(ctx);
               if (mounted) {
-                Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
