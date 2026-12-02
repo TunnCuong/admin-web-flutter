@@ -36,23 +36,143 @@ class _AccountsScreenState extends State<AccountsScreen> {
     }
   }
 
+  void _openAccountDialog([dynamic acc]) {
+    final isEdit = acc != null;
+    final nameCtrl = TextEditingController(text: acc?['hoTen'] ?? '');
+    final emailCtrl = TextEditingController(text: acc?['email'] ?? '');
+    final passCtrl = TextEditingController();
+    final tokenChatCtrl = TextEditingController(text: '${acc?['token'] ?? 10}');
+    final tokenTestCtrl = TextEditingController(
+      text: '${acc?['tokenTest'] ?? 5}',
+    );
+    String selectedRole =
+        (acc?['vaiTro'] ?? 'user').toString().toLowerCase() == 'admin'
+        ? 'admin'
+        : 'user';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(
+            isEdit ? 'Cập nhật tài khoản' : 'Tạo tài khoản mới',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: AppTheme.inputDecoration(hint: 'Họ và tên'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: emailCtrl,
+                  decoration: AppTheme.inputDecoration(hint: 'Email đăng nhập'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: passCtrl,
+                  obscureText: true,
+                  decoration: AppTheme.inputDecoration(
+                    hint: isEdit
+                        ? 'Mật khẩu mới (để trống nếu không đổi)'
+                        : 'Mật khẩu',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedRole,
+                  decoration: AppTheme.inputDecoration(),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'user',
+                      child: Text('Vai trò: Người dùng (User)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'admin',
+                      child: Text('Vai trò: Quản trị viên (Admin)'),
+                    ),
+                  ],
+                  onChanged: (v) =>
+                      setDialogState(() => selectedRole = v ?? 'user'),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: tokenChatCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: AppTheme.inputDecoration(
+                          hint: 'Token Chat AI',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: tokenTestCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: AppTheme.inputDecoration(
+                          hint: 'Token Test',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Hủy'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.orange,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final body = <String, dynamic>{
+                  'fullName': nameCtrl.text.trim(),
+                  'email': emailCtrl.text.trim(),
+                  'role': selectedRole,
+                  'token': int.tryParse(tokenChatCtrl.text) ?? 10,
+                  'tokenTest': int.tryParse(tokenTestCtrl.text) ?? 5,
+                };
+                if (passCtrl.text.trim().isNotEmpty) {
+                  body['password'] = passCtrl.text.trim();
+                }
+                if (isEdit) {
+                  await ApiService.put('/accounts/${acc['id']}', body);
+                } else {
+                  await ApiService.post('/accounts', body);
+                }
+                if (mounted) Navigator.pop(ctx);
+                _fetchAccounts();
+              },
+              child: Text(isEdit ? 'Lưu thay đổi' : 'Tạo tài khoản'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _toggleStatus(dynamic acc) async {
-    final currentStatus = acc['trangThai'];
-    final isCurrentlyActive =
-        currentStatus == 1 ||
-        currentStatus == true ||
-        currentStatus == 'active';
-    final nextStatus = isCurrentlyActive ? 0 : 1;
-    await ApiService.patch('/accounts/${acc['id'] ?? acc['maTK']}/status', {
+    final nextStatus = acc['trangThai'] == 1 ? 0 : 1;
+    await ApiService.patch('/accounts/${acc['id']}/status', {
       'trangThai': nextStatus,
     });
     _fetchAccounts();
   }
 
   Future<void> _changeRole(dynamic acc, String newRole) async {
-    await ApiService.put('/accounts/${acc['id'] ?? acc['maTK']}', {
-      'vaiTro': newRole,
-    });
+    await ApiService.put('/accounts/${acc['id']}', {'role': newRole});
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -88,18 +208,47 @@ class _AccountsScreenState extends State<AccountsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Quản lý Tài khoản & Phân quyền',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textMain,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Phân quyền Admin/User, cấp lượt sử dụng AI và quản lý trạng thái tài khoản',
-          style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Quản lý Tài khoản & Phân quyền',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textMain,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Phân quyền Admin/User, cấp lượt sử dụng AI và quản lý trạng thái tài khoản',
+                  style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
+                ),
+              ],
+            ),
+            ElevatedButton.icon(
+              onPressed: () => _openAccountDialog(),
+              icon: const Icon(Icons.person_add_alt_1, size: 18),
+              label: const Text(
+                'Thêm tài khoản',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.orange,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
         Container(
@@ -182,7 +331,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                     DataColumn(
                       label: Text(
-                        'Token',
+                        'Chat / Test Token',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -200,14 +349,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                   ],
                   rows: filtered.map((acc) {
-                    final st = acc['trangThai'];
-                    final isActive = st == 1 || st == true || st == 'active';
+                    final isActive = acc['trangThai'] == 1;
                     final currentRole =
                         (acc['vaiTro'] ?? 'user').toString().toLowerCase() ==
                             'admin'
                         ? 'admin'
                         : 'user';
-                    final accId = (acc['id'] ?? acc['maTK']).toString();
+                    final accId = acc['id'].toString();
 
                     return DataRow(
                       cells: [
@@ -251,7 +399,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           ),
                         ),
                         DataCell(
-                          Text('${acc['token'] ?? acc['tokenTest'] ?? 0}'),
+                          Text(
+                            '${acc['token'] ?? 0} / ${acc['tokenTest'] ?? 0}',
+                          ),
                         ),
                         DataCell(
                           Container(
@@ -281,6 +431,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              IconButton(
+                                tooltip: 'Sửa thông tin & Cấp Token',
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  size: 19,
+                                  color: Color(0xFF2563EB),
+                                ),
+                                onPressed: () => _openAccountDialog(acc),
+                              ),
                               IconButton(
                                 tooltip: isActive
                                     ? 'Khóa tài khoản'

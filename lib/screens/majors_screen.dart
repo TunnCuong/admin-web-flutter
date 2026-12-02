@@ -37,13 +37,18 @@ class _MajorsScreenState extends State<MajorsScreen> {
 
   void _openMajorDialog([dynamic major]) {
     final isEdit = major != null;
+    final idCtrl = TextEditingController(
+      text:
+          major?['id'] ??
+          'NG_${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+    );
     final nameCtrl = TextEditingController(text: major?['name'] ?? '');
     final catCtrl = TextEditingController(text: major?['category'] ?? '');
     final descCtrl = TextEditingController(text: major?['description'] ?? '');
 
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: Text(
           isEdit ? 'Cập nhật ngành đào tạo' : 'Thêm ngành đào tạo mới',
           style: const TextStyle(fontWeight: FontWeight.bold),
@@ -53,6 +58,15 @@ class _MajorsScreenState extends State<MajorsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (!isEdit) ...[
+                TextField(
+                  controller: idCtrl,
+                  decoration: AppTheme.inputDecoration(
+                    hint: 'Mã ngành (VD: 7480103)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextField(
                 controller: nameCtrl,
                 decoration: AppTheme.inputDecoration(
@@ -63,7 +77,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
               TextField(
                 controller: catCtrl,
                 decoration: AppTheme.inputDecoration(
-                  hint: 'Khối ngành (VD: Công nghệ)',
+                  hint: 'Nhóm ngành (VD: Công nghệ)',
                 ),
               ),
               const SizedBox(height: 12),
@@ -71,7 +85,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
                 controller: descCtrl,
                 maxLines: 3,
                 decoration: AppTheme.inputDecoration(
-                  hint: 'Mô tả chi tiết ngành nghề',
+                  hint: 'Mô tả chi tiết ngành học',
                 ),
               ),
             ],
@@ -79,7 +93,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Hủy'),
           ),
           ElevatedButton(
@@ -88,20 +102,110 @@ class _MajorsScreenState extends State<MajorsScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
-              final body = {
-                'tenNganh': nameCtrl.text.trim(),
-                'truong': catCtrl.text.trim(),
-                'link': descCtrl.text.trim(),
+              final body = <String, dynamic>{
+                if (!isEdit) 'id': idCtrl.text.trim(),
+                'name': nameCtrl.text.trim(),
+                'category': catCtrl.text.trim(),
+                'description': descCtrl.text.trim(),
               };
               if (isEdit) {
                 await ApiService.put('/majors/${major['id']}', body);
               } else {
                 await ApiService.post('/majors', body);
               }
-              if (mounted) Navigator.pop(context);
+              if (mounted) Navigator.pop(ctx);
               _fetchMajors();
             },
             child: Text(isEdit ? 'Cập nhật' : 'Thêm mới'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openProfileDialog(dynamic major) {
+    final profile = major['Profile'] ?? {};
+    final careersCtrl = TextEditingController(
+      text: (profile['careerPaths'] as List?)?.join(', ') ?? '',
+    );
+    final skillsCtrl = TextEditingController(
+      text: (profile['skillsRequired'] as List?)?.join(', ') ?? '',
+    );
+    final subjectsCtrl = TextEditingController(
+      text: (profile['subjectRequirements'] as List?)?.join(', ') ?? '',
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Dữ liệu nghề nghiệp: ${major['name']}',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: careersCtrl,
+                maxLines: 2,
+                decoration: AppTheme.inputDecoration(
+                  hint: 'Vị trí nghề nghiệp (cách nhau bằng dấu phẩy)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: skillsCtrl,
+                maxLines: 2,
+                decoration: AppTheme.inputDecoration(
+                  hint: 'Kỹ năng cần thiết (cách nhau bằng dấu phẩy)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: subjectsCtrl,
+                decoration: AppTheme.inputDecoration(
+                  hint: 'Tổ hợp môn xét tuyển (VD: A00, A01, D01)',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.orange,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              List<String> splitList(String raw) => raw
+                  .split(',')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+              await ApiService.put('/majors/${major['id']}/profile', {
+                'careerPaths': splitList(careersCtrl.text),
+                'skillsRequired': splitList(skillsCtrl.text),
+                'subjectRequirements': splitList(subjectsCtrl.text),
+              });
+              if (mounted) {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Đã cập nhật hồ sơ nghề nghiệp & kỹ năng cho ngành!',
+                    ),
+                  ),
+                );
+              }
+              _fetchMajors();
+            },
+            child: const Text('Lưu hồ sơ nghề nghiệp'),
           ),
         ],
       ),
@@ -141,7 +245,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Quản lý danh mục ngành đào tạo và mô tả định hướng nghề nghiệp',
+                  'Quản lý danh mục ngành đào tạo, vị trí nghề nghiệp và yêu cầu kỹ năng',
                   style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
                 ),
               ],
@@ -178,7 +282,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
           child: TextField(
             onChanged: (v) => setState(() => _search = v),
             decoration: AppTheme.inputDecoration(
-              hint: 'Tìm kiếm theo tên ngành hoặc khối ngành...',
+              hint: 'Tìm kiếm theo tên ngành hoặc nhóm ngành...',
               prefixIcon: const Icon(Icons.search, color: Color(0xFF9CA3AF)),
             ),
           ),
@@ -218,13 +322,13 @@ class _MajorsScreenState extends State<MajorsScreen> {
                     ),
                     DataColumn(
                       label: Text(
-                        'Khối ngành',
+                        'Nhóm ngành',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                     DataColumn(
                       label: Text(
-                        'Mô tả',
+                        'Nghề nghiệp liên quan',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -236,6 +340,8 @@ class _MajorsScreenState extends State<MajorsScreen> {
                     ),
                   ],
                   rows: filtered.map((m) {
+                    final careersList =
+                        (m['Profile']?['careerPaths'] as List?) ?? [];
                     return DataRow(
                       cells: [
                         DataCell(
@@ -275,9 +381,11 @@ class _MajorsScreenState extends State<MajorsScreen> {
                         ),
                         DataCell(
                           SizedBox(
-                            width: 340,
+                            width: 300,
                             child: Text(
-                              m['description'] ?? '—',
+                              careersList.isNotEmpty
+                                  ? careersList.join(', ')
+                                  : (m['description'] ?? 'Chưa cập nhật'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -288,6 +396,17 @@ class _MajorsScreenState extends State<MajorsScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
+                                tooltip:
+                                    'Cập nhật vị trí nghề nghiệp & kỹ năng',
+                                icon: const Icon(
+                                  Icons.work_outline,
+                                  size: 19,
+                                  color: Color(0xFF16A34A),
+                                ),
+                                onPressed: () => _openProfileDialog(m),
+                              ),
+                              IconButton(
+                                tooltip: 'Sửa thông tin ngành',
                                 icon: const Icon(
                                   Icons.edit_outlined,
                                   size: 19,
@@ -296,6 +415,7 @@ class _MajorsScreenState extends State<MajorsScreen> {
                                 onPressed: () => _openMajorDialog(m),
                               ),
                               IconButton(
+                                tooltip: 'Xóa ngành',
                                 icon: const Icon(
                                   Icons.delete_outline,
                                   size: 19,

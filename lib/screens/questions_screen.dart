@@ -36,21 +36,31 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
     }
   }
 
-  void _openEditDialog(dynamic q) {
-    final textCtrl = TextEditingController(text: q['text'] ?? '');
-    final sectionCtrl = TextEditingController(
-      text: q['section'] ?? 'personality',
+  void _openQuestionDialog([dynamic q]) {
+    final isEdit = q != null;
+    final idCtrl = TextEditingController(
+      text:
+          q?['id'] ??
+          'CH_${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
     );
-    final optionsRaw = q['options'] is String
-        ? q['options']
-        : jsonEncode(q['options'] ?? []);
+    final textCtrl = TextEditingController(text: q?['text'] ?? '');
+    final sectionCtrl = TextEditingController(
+      text: q?['section'] ?? 'personality',
+    );
+    final optionsRaw = q != null
+        ? (q['options'] is String
+              ? q['options']
+              : jsonEncode(q['options'] ?? []))
+        : '["Rất không đồng ý", "Không đồng ý", "Trung lập", "Đồng ý", "Rất đồng ý"]';
     final optionsCtrl = TextEditingController(text: optionsRaw);
 
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: Text(
-          'Cập nhật câu hỏi ${q['id']}',
+          isEdit
+              ? 'Cập nhật câu hỏi ${q['id']}'
+              : 'Thêm câu hỏi trắc nghiệm mới',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         content: SizedBox(
@@ -58,10 +68,19 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (!isEdit) ...[
+                TextField(
+                  controller: idCtrl,
+                  decoration: AppTheme.inputDecoration(
+                    hint: 'Mã câu hỏi (VD: PER_01, HOL_01)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextField(
                 controller: sectionCtrl,
                 decoration: AppTheme.inputDecoration(
-                  hint: 'Phân mục (personality, holland...)',
+                  hint: 'Phân mục (personality, holland, language...)',
                 ),
               ),
               const SizedBox(height: 12),
@@ -83,7 +102,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Hủy'),
           ),
           ElevatedButton(
@@ -98,19 +117,30 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
               } catch (_) {
                 parsedOptions = optionsCtrl.text;
               }
-              await ApiService.put('/questions/${q['id']}', {
-                'section': sectionCtrl.text,
-                'text': textCtrl.text,
+              final body = <String, dynamic>{
+                if (!isEdit) 'id': idCtrl.text.trim(),
+                'section': sectionCtrl.text.trim(),
+                'text': textCtrl.text.trim(),
                 'options': parsedOptions,
-              });
-              if (mounted) Navigator.pop(context);
+              };
+              if (isEdit) {
+                await ApiService.put('/questions/${q['id']}', body);
+              } else {
+                await ApiService.post('/questions', body);
+              }
+              if (mounted) Navigator.pop(ctx);
               _fetchQuestions();
             },
-            child: const Text('Lưu thay đổi'),
+            child: Text(isEdit ? 'Lưu thay đổi' : 'Thêm câu hỏi'),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _deleteQuestion(String id) async {
+    await ApiService.delete('/questions/$id');
+    _fetchQuestions();
   }
 
   @override
@@ -125,18 +155,47 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Quản lý Ngân hàng câu hỏi trắc nghiệm',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textMain,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Tra cứu và cập nhật nội dung các bộ câu hỏi đánh giá năng lực',
-          style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Quản lý Ngân hàng câu hỏi trắc nghiệm',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textMain,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Thêm mới, tra cứu và cập nhật nội dung các bộ câu hỏi đánh giá năng lực',
+                  style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
+                ),
+              ],
+            ),
+            ElevatedButton.icon(
+              onPressed: () => _openQuestionDialog(),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text(
+                'Thêm câu hỏi',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.orange,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
         Container(
@@ -234,7 +293,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                         ),
                         DataCell(
                           SizedBox(
-                            width: 480,
+                            width: 460,
                             child: Text(
                               q['text'] ?? '',
                               maxLines: 2,
@@ -243,14 +302,29 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                           ),
                         ),
                         DataCell(
-                          IconButton(
-                            tooltip: 'Chỉnh sửa câu hỏi',
-                            icon: const Icon(
-                              Icons.edit_outlined,
-                              size: 19,
-                              color: AppTheme.orange,
-                            ),
-                            onPressed: () => _openEditDialog(q),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Chỉnh sửa câu hỏi',
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  size: 19,
+                                  color: AppTheme.orange,
+                                ),
+                                onPressed: () => _openQuestionDialog(q),
+                              ),
+                              IconButton(
+                                tooltip: 'Xóa câu hỏi',
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 19,
+                                  color: Color(0xFFDC2626),
+                                ),
+                                onPressed: () =>
+                                    _deleteQuestion(q['id'].toString()),
+                              ),
+                            ],
                           ),
                         ),
                       ],

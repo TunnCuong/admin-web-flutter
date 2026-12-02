@@ -11,14 +11,24 @@ class AppTheme {
   static const Color textMuted = Color(0xFF6B7280);
   static const Color textBrown = Color(0xFF92400E);
 
-  static InputDecoration inputDecoration({String? hint, Widget? prefixIcon}) {
+  static InputDecoration inputDecoration({
+    String? hint,
+    String? label,
+    Widget? prefixIcon,
+  }) {
+    final displayLabel = label ?? hint;
     return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
+      labelText: displayLabel,
+      labelStyle: const TextStyle(fontSize: 14, color: textMuted),
+      floatingLabelStyle: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: orangeDark,
+      ),
       prefixIcon: prefixIcon,
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: borderColor),
